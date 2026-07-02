@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Meowp 🐾 Community Cat Rescue Map</title>
+
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+        integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@500;600;700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+
+  <!-- ============ TOP BAR ============ -->
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-emoji">🐱</span>
+      <span class="brand-name">Meowp</span>
+    </div>
+    <div class="topbar-actions">
+      <button id="searchToggleBtn" class="btn btn-icon" type="button" aria-label="Search" aria-expanded="false">🔍</button>
+      <button id="legendToggleBtn" class="btn btn-ghost" type="button">Legend</button>
+      <button id="reportCatBtn" class="btn btn-primary" type="button">+ Report a Cat</button>
+    </div>
+  </header>
+
+  <!-- ============ LEGEND ============ -->
+  <div id="legendPanel" class="legend-panel hidden">
+    <h4>Status Legend</h4>
+    <div class="legend-row"><span class="dot dot-urgent"></span> Urgent</div>
+    <div class="legend-row"><span class="dot dot-stray"></span> Stray</div>
+    <div class="legend-row"><span class="dot dot-adopted"></span> Adopted</div>
+    <p class="legend-hint">The shaded circle around each cat shows its estimated roaming radius.</p>
+  </div>
+
+  <!-- ============ SEARCH POPUP (opens from the search icon, like Google) ============ -->
+  <div id="searchBarWrap" class="search-popup hidden">
+    <div id="searchBar" class="search-bar">
+      <input type="text" id="searchInput" placeholder="🔍 Search #hashtag or a place..." autocomplete="off">
+      <select id="statusFilter" aria-label="Filter by status">
+        <option value="">All statuses</option>
+        <option value="Urgent">🔴 Urgent</option>
+        <option value="Stray">🟡 Stray</option>
+        <option value="Adopted">🟢 Adopted</option>
+      </select>
+      <button id="searchBtn" class="btn btn-small btn-primary" type="button">Search</button>
+      <button id="clearSearchBtn" class="btn btn-small btn-ghost hidden" type="button">Clear</button>
+    </div>
+    <ul id="placeSuggestions" class="place-suggestions hidden"></ul>
+    <div id="searchResultsText" class="search-results-text hidden"></div>
+  </div>
+
+  <!-- ============ MAP ============ -->
+  <div id="map"></div>
+
+  <!-- ============ TOAST ============ -->
+  <div id="toast" class="toast hidden"></div>
+
+  <!-- ============ CAT RATE CARD MODAL ============ -->
+  <div id="catModalOverlay" class="modal-overlay hidden">
+    <div class="modal card-modal">
+      <button class="modal-close" data-close-modal="catModalOverlay" aria-label="Close">&times;</button>
+
+      <div class="card-modal-photo-wrap">
+        <img id="modalPhoto" src="" alt="Cat photo" class="card-modal-photo">
+        <span id="modalStatusBadge" class="status-badge">Stray</span>
+      </div>
+
+      <div class="card-modal-body">
+        <h2 id="modalTagsHeadline" class="cat-headline">Unnamed cat</h2>
+        <p id="modalDescription" class="cat-description"></p>
+
+        <div class="info-chip-row">
+          <span class="info-chip">📍 <span id="modalRadius">0.5</span> km roaming radius</span>
+          <span class="info-chip">🕓 Last seen <span id="modalUpdatedAt">-</span></span>
+        </div>
+
+        <div class="tags-section">
+          <h4>Community tags</h4>
+          <div id="modalTagsList" class="tags-list"></div>
+          <form id="addTagForm" class="inline-form">
+            <input type="text" id="newTagInput" maxlength="40" placeholder="#SiOrenMerjosari, #Manja..." required>
+            <button type="submit" class="btn btn-small btn-primary">Add</button>
+          </form>
+        </div>
+
+        <div class="modal-actions">
+          <button id="updateLocationBtn" class="btn btn-secondary" type="button">📍 Update Location</button>
+          <div id="ownerActions" class="owner-actions hidden">
+            <button id="editCatBtn" class="btn btn-ghost" type="button">✏️ Edit Report</button>
+            <button id="deleteCatBtn" class="btn btn-danger" type="button">🗑️ Remove Report</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ REPORT NEW CAT FORM ============ -->
+  <div id="reportModalOverlay" class="modal-overlay hidden">
+    <div class="modal form-modal">
+      <button class="modal-close" data-close-modal="reportModalOverlay" aria-label="Close">&times;</button>
+      <h2 id="reportFormTitle" class="form-title">Report a Cat 🐾</h2>
+      <p class="form-subtitle">Fill in the details below for the location you picked on the map.</p>
+
+      <form id="reportCatForm" enctype="multipart/form-data">
+        <input type="hidden" id="editCatId" value="">
+
+        <label class="field-label">Location</label>
+        <div id="pickedLocationDisplay" class="picked-location">No location selected yet.</div>
+        <button type="button" id="changeLocationBtn" class="btn btn-small btn-ghost" style="margin-top:6px;">📍 Change location on map</button>
+
+        <label class="field-label" for="statusSelect">Status</label>
+        <select id="statusSelect" name="status" required>
+          <option value="Urgent">🔴 Urgent</option>
+          <option value="Stray" selected>🟡 Stray</option>
+          <option value="Adopted">🟢 Adopted</option>
+        </select>
+
+        <label class="field-label" for="descriptionInput">Description</label>
+        <textarea id="descriptionInput" name="description" maxlength="600" rows="3"
+                  placeholder="Friendly orange tabby, hangs around the market..."></textarea>
+
+        <label class="field-label" for="radiusInput">Roaming radius: <span id="radiusValueLabel">0.5</span> km</label>
+        <input type="range" id="radiusInput" name="roaming_radius" min="0.1" max="5" step="0.1" value="0.5">
+
+        <label class="field-label" for="photoInput">Photo</label>
+        <input type="file" id="photoInput" name="photo" accept="image/png,image/jpeg,image/gif,image/webp">
+
+        <div class="form-actions">
+          <button type="button" class="btn btn-ghost" data-close-modal="reportModalOverlay">Cancel</button>
+          <button type="submit" id="submitReportBtn" class="btn btn-primary">Submit Report</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ============ UPDATE LOCATION PICKER OVERLAY ============ -->
+  <div id="locationPickBanner" class="location-pick-banner hidden">
+    <span id="locationPickBannerText">📍 Click the map to set the location</span>
+    <button id="cancelLocationPick" class="btn btn-small btn-ghost" type="button">Cancel</button>
+  </div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+          integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+  <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+</body>
+</html>

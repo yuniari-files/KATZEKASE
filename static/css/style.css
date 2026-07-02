@@ -1,0 +1,549 @@
+/* =========================================================
+   Meowp — cute-modern pastel pink stylesheet
+   ========================================================= */
+
+:root {
+  --pink-50: #fff5f8;
+  --pink-100: #ffe3ec;
+  --pink-200: #ffc7dc;
+  --pink-300: #ffa0c3;
+  --pink-400: #ff77a9;
+  --pink-500: #ff4f93;
+  --pink-600: #e83e80;
+  --pastel-yellow: #ffd76e;
+  --pastel-green: #6fe0a8;
+  --pastel-red: #ff6f6f;
+  --ink: #4a2b3a;
+  --ink-soft: #8a6b7a;
+  --white: #ffffff;
+  --shadow-soft: 0 8px 24px rgba(255, 79, 147, 0.18);
+  --shadow-card: 0 12px 40px rgba(74, 43, 58, 0.22);
+  --radius-lg: 24px;
+  --radius-md: 16px;
+  --radius-sm: 10px;
+  font-size: 16px;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+  font-family: 'Nunito', 'Quicksand', sans-serif;
+  color: var(--ink);
+  background: var(--pink-50);
+  overflow: hidden;
+}
+
+h1, h2, h3, h4 {
+  font-family: 'Quicksand', sans-serif;
+  margin: 0 0 8px 0;
+}
+
+/* ---------------- Top bar ---------------- */
+.topbar {
+  position: fixed;
+  top: 0; left: 0; right: 0;
+  height: 64px;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 20px;
+  background: linear-gradient(135deg, var(--white) 0%, var(--pink-50) 100%);
+  box-shadow: 0 2px 16px rgba(74, 43, 58, 0.10);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 700;
+  font-size: 1.4rem;
+  color: var(--pink-600);
+}
+.brand-emoji { font-size: 1.6rem; }
+
+.topbar-actions { display: flex; gap: 10px; }
+
+/* ---------------- Buttons ---------------- */
+.btn {
+  font-family: inherit;
+  font-weight: 700;
+  font-size: 0.92rem;
+  border: none;
+  border-radius: 999px;
+  padding: 10px 20px;
+  cursor: pointer;
+  transition: transform 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
+}
+.btn:active { transform: scale(0.96); }
+
+.btn-primary {
+  background: linear-gradient(135deg, var(--pink-400), var(--pink-500));
+  color: var(--white);
+  box-shadow: var(--shadow-soft);
+}
+.btn-primary:hover { box-shadow: 0 10px 28px rgba(255, 79, 147, 0.28); }
+
+.btn-secondary {
+  background: var(--pink-100);
+  color: var(--pink-600);
+}
+.btn-secondary:hover { background: var(--pink-200); }
+
+.btn-ghost {
+  background: transparent;
+  color: var(--ink-soft);
+  border: 2px solid var(--pink-200);
+}
+.btn-ghost:hover { background: var(--pink-100); }
+
+.btn-danger {
+  background: var(--pastel-red);
+  color: var(--white);
+}
+.btn-danger:hover { background: #ff5252; }
+
+.btn-small { padding: 7px 14px; font-size: 0.82rem; }
+
+.btn-icon {
+  width: 42px;
+  height: 42px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.1rem;
+  background: transparent;
+  color: var(--pink-600);
+  border: 2px solid var(--pink-200);
+}
+.btn-icon:hover { background: var(--pink-100); }
+.btn-icon.active { background: var(--pink-500); color: var(--white); border-color: var(--pink-500); }
+
+/* ---------------- Legend ---------------- */
+.legend-panel {
+  position: fixed;
+  top: 78px;
+  right: 20px;
+  z-index: 999;
+  background: var(--white);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-card);
+  padding: 16px 18px;
+  width: 220px;
+}
+.legend-panel h4 { color: var(--pink-600); }
+.legend-row { display: flex; align-items: center; gap: 8px; font-size: 0.9rem; margin: 6px 0; }
+.legend-hint { font-size: 0.78rem; color: var(--ink-soft); margin-top: 10px; }
+
+.dot { width: 14px; height: 14px; border-radius: 50%; display: inline-block; }
+.dot-urgent { background: var(--pastel-red); }
+.dot-stray { background: var(--pastel-yellow); }
+.dot-adopted { background: var(--pastel-green); }
+
+/* ---------------- Search bar ---------------- */
+/* Centered horizontally on both desktop and mobile, sitting at the
+   same vertical offset as the topbar buttons below it. */
+.search-bar-wrap {
+  position: fixed;
+  top: 78px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 999;
+  width: 100%;
+  max-width: 520px;
+  padding: 0 20px;
+  display: flex;
+  justify-content: center;
+}
+
+.search-bar {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: center;
+  background: var(--white);
+  border-radius: 999px;
+  box-shadow: var(--shadow-card);
+  padding: 8px 8px 8px 18px;
+  width: 100%;
+}
+
+/* Place autocomplete dropdown */
+.place-suggestions {
+  list-style: none;
+  margin: 6px 0 0;
+  padding: 6px;
+  background: var(--white);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-card);
+  max-height: 260px;
+  overflow-y: auto;
+  width: 320px;
+  max-width: calc(100vw - 40px);
+}
+.place-suggestions.hidden { display: none; }
+
+.place-suggestion-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 9px 12px;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  font-size: 0.86rem;
+  color: var(--ink);
+  line-height: 1.35;
+}
+.place-suggestion-item:hover,
+.place-suggestion-item.active {
+  background: var(--pink-100);
+}
+.place-suggestion-icon { flex-shrink: 0; margin-top: 1px; }
+.place-suggestion-main { font-weight: 700; color: var(--ink); }
+.place-suggestion-sub { font-size: 0.76rem; color: var(--ink-soft); }
+.place-suggestion-loading,
+.place-suggestion-empty {
+  padding: 10px 12px;
+  font-size: 0.82rem;
+  color: var(--ink-soft);
+  font-style: italic;
+}
+
+.search-bar input[type="text"] {
+  border: none;
+  outline: none;
+  font-family: inherit;
+  font-size: 0.9rem;
+  width: 220px;
+  color: var(--ink);
+  background: transparent;
+}
+
+.search-bar select {
+  border: 2px solid var(--pink-200);
+  border-radius: 999px;
+  padding: 8px 10px;
+  font-family: inherit;
+  font-size: 0.82rem;
+  background: var(--pink-50);
+  color: var(--ink);
+  outline: none;
+}
+
+.search-results-text {
+  position: fixed;
+  top: 132px;
+  left: 20px;
+  z-index: 999;
+  background: rgba(255, 255, 255, 0.92);
+  border-radius: 999px;
+  padding: 6px 16px;
+  font-size: 0.8rem;
+  color: var(--ink-soft);
+  box-shadow: 0 4px 12px rgba(74, 43, 58, 0.12);
+}
+
+@media (max-width: 560px) {
+  /* Keep the wrap centered (left: 50% + translateX from the base rule) —
+     just tighten the padding/width so it fits narrow screens. */
+  .search-bar-wrap { padding: 0 12px; }
+  .search-bar { padding: 6px 6px 6px 14px; }
+  .search-bar input[type="text"] { width: 100px; }
+  .place-suggestions { width: 260px; }
+  .search-results-text { left: 50%; }
+}
+
+/* ---------------- Map ---------------- */
+#map {
+  position: absolute;
+  top: 0; left: 0; right: 0; bottom: 0;
+  z-index: 1;
+  background: #e8f0ee;
+}
+
+/* Custom photo marker */
+.cat-marker {
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  border: 3px solid var(--white);
+  background-size: cover;
+  background-position: center;
+  background-color: var(--pink-100);
+  box-shadow: 0 6px 16px rgba(74, 43, 58, 0.35);
+  cursor: pointer;
+  transition: transform 0.15s ease;
+  position: relative;
+}
+.cat-marker:hover { transform: scale(1.12); z-index: 500; }
+
+.cat-marker::after {
+  content: "";
+  position: absolute;
+  bottom: -4px; right: -4px;
+  width: 14px; height: 14px;
+  border-radius: 50%;
+  border: 2px solid var(--white);
+}
+.cat-marker.status-urgent::after { background: var(--pastel-red); }
+.cat-marker.status-stray::after { background: var(--pastel-yellow); }
+.cat-marker.status-adopted::after { background: var(--pastel-green); }
+
+.cat-marker.status-urgent { border-color: var(--pastel-red); }
+.cat-marker.status-stray { border-color: var(--pastel-yellow); }
+.cat-marker.status-adopted { border-color: var(--pastel-green); }
+
+.leaflet-marker-icon.cat-marker-icon { background: transparent; border: none; }
+
+/* Location-pick crosshair cursor while active */
+.map-picking { cursor: crosshair !important; }
+
+/* ---------------- Toast ---------------- */
+.toast {
+  position: fixed;
+  bottom: 26px;
+  left: 50%;
+  transform: translateX(-50%) translateY(20px);
+  background: var(--ink);
+  color: var(--white);
+  padding: 12px 22px;
+  border-radius: 999px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  box-shadow: var(--shadow-card);
+  z-index: 2000;
+  opacity: 0;
+  transition: opacity 0.25s ease, transform 0.25s ease;
+  pointer-events: none;
+}
+.toast.show {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+
+/* ---------------- Modal base ---------------- */
+.modal-overlay {
+  position: fixed;
+  top: 0; left: 0; right: 0; bottom: 0;
+  background: rgba(74, 43, 58, 0.35);
+  backdrop-filter: blur(2px);
+  z-index: 1500;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+.modal-overlay.hidden { display: none; }
+
+.modal {
+  position: relative;
+  background: var(--white);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card);
+  max-width: 480px;
+  width: 100%;
+  max-height: 88vh;
+  overflow-y: auto;
+  animation: pop-in 0.2s ease;
+}
+@keyframes pop-in {
+  from { transform: scale(0.94); opacity: 0; }
+  to { transform: scale(1); opacity: 1; }
+}
+
+.modal-close {
+  position: absolute;
+  top: 14px; right: 14px;
+  width: 34px; height: 34px;
+  border-radius: 50%;
+  border: none;
+  background: rgba(255,255,255,0.85);
+  color: var(--ink);
+  font-size: 1.3rem;
+  line-height: 1;
+  cursor: pointer;
+  z-index: 10;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+}
+
+/* ---------------- Cat rate card modal ---------------- */
+.card-modal-photo-wrap {
+  position: relative;
+  height: 220px;
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+  overflow: hidden;
+  background: var(--pink-100);
+}
+.card-modal-photo {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.status-badge {
+  position: absolute;
+  bottom: 12px; left: 16px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  font-weight: 700;
+  font-size: 0.8rem;
+  color: var(--white);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+}
+.status-badge.status-urgent { background: var(--pastel-red); }
+.status-badge.status-stray { background: #e0a52f; }
+.status-badge.status-adopted { background: #2fae7c; }
+
+.card-modal-body { padding: 20px 22px 24px; }
+.cat-headline { color: var(--pink-600); font-size: 1.3rem; }
+.cat-description { color: var(--ink-soft); font-size: 0.95rem; line-height: 1.5; margin-bottom: 14px; }
+
+.info-chip-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+.info-chip {
+  background: var(--pink-50);
+  border: 1px solid var(--pink-200);
+  border-radius: 999px;
+  padding: 6px 12px;
+  font-size: 0.82rem;
+  color: var(--ink);
+}
+
+.tags-section h4 { font-size: 0.95rem; color: var(--pink-600); margin-bottom: 8px; }
+.tags-list { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; min-height: 20px; }
+.tag-chip {
+  background: var(--pink-100);
+  color: var(--pink-600);
+  border-radius: 999px;
+  padding: 5px 12px;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+.tag-chip .votes { color: var(--ink-soft); font-weight: 500; margin-left: 4px; }
+.tags-empty { color: var(--ink-soft); font-size: 0.82rem; font-style: italic; }
+
+.inline-form { display: flex; gap: 8px; margin-bottom: 18px; }
+.inline-form input {
+  flex: 1;
+  border: 2px solid var(--pink-200);
+  border-radius: 999px;
+  padding: 9px 16px;
+  font-size: 0.88rem;
+  font-family: inherit;
+  outline: none;
+}
+.inline-form input:focus { border-color: var(--pink-400); }
+
+.modal-actions { display: flex; flex-direction: column; gap: 10px; }
+.owner-actions { display: flex; gap: 10px; }
+.owner-actions.hidden { display: none; }
+
+/* ---------------- Report / edit form modal ---------------- */
+.form-modal { padding: 28px 26px 24px; max-width: 460px; }
+.form-title { color: var(--pink-600); }
+.form-subtitle { color: var(--ink-soft); font-size: 0.88rem; margin-bottom: 18px; }
+
+.field-label {
+  display: block;
+  font-weight: 700;
+  font-size: 0.85rem;
+  color: var(--ink);
+  margin: 14px 0 6px;
+}
+
+#reportCatForm select,
+#reportCatForm textarea,
+#reportCatForm input[type="file"] {
+  width: 100%;
+  border: 2px solid var(--pink-200);
+  border-radius: var(--radius-sm);
+  padding: 10px 12px;
+  font-family: inherit;
+  font-size: 0.92rem;
+  outline: none;
+  resize: vertical;
+}
+#reportCatForm select:focus,
+#reportCatForm textarea:focus {
+  border-color: var(--pink-400);
+}
+
+#reportCatForm input[type="range"] {
+  width: 100%;
+  accent-color: var(--pink-500);
+}
+
+.picked-location {
+  background: var(--pink-50);
+  border: 2px dashed var(--pink-300);
+  border-radius: var(--radius-sm);
+  padding: 10px 12px;
+  font-size: 0.85rem;
+  color: var(--ink-soft);
+}
+.picked-location.picked { border-style: solid; color: var(--pink-600); font-weight: 700; }
+
+.form-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 22px;
+}
+
+/* ---------------- Location pick banner ---------------- */
+.location-pick-banner {
+  position: fixed;
+  top: 78px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 1600;
+  background: var(--pink-500);
+  color: var(--white);
+  border-radius: 999px;
+  padding: 10px 12px 10px 20px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  font-weight: 700;
+  font-size: 0.9rem;
+  box-shadow: var(--shadow-card);
+}
+.location-pick-banner.hidden { display: none; }
+.location-pick-banner .btn-ghost { border-color: rgba(255,255,255,0.6); color: var(--white); }
+
+.hidden { display: none !important; }
+
+/* ---------------- Leaflet popup tweaks ---------------- */
+.leaflet-popup-content-wrapper { border-radius: var(--radius-sm); }
+
+/* ---------------- Responsive ---------------- */
+@media (max-width: 560px) {
+  .topbar { padding: 0 12px; }
+  .brand-name { display: none; }
+  .legend-panel { right: 12px; width: 190px; }
+  .modal { max-width: 96vw; }
+}
+
+/* ---------------- Search popup ---------------- */
+/* Collapsed by default behind the 🔍 icon in the topbar; toggled via JS.
+   Positioned the same way the old always-visible search bar was, just
+   hidden until the icon is clicked. */
+.search-popup {
+  position: fixed;
+  top: 78px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 999;
+  width: 100%;
+  max-width: 520px;
+  padding: 0 20px;
+}
+.search-popup.hidden { display: none; }
+
+@media (max-width: 560px) {
+  .search-popup { padding: 0 12px; }
+}

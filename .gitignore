@@ -1,0 +1,20 @@
+# Python
+__pycache__/
+*.pyc
+venv/
+env/
+.venv/
+
+# SQLite database (runtime data, not source)
+*.db
+*.db-journal
+
+# User-uploaded cat photos (runtime data, not source)
+static/uploads/*
+!static/uploads/.gitkeep
+
+# Editor / OS
+.vscode/
+.idea/
+Thumbs.db
+.DS_Store
