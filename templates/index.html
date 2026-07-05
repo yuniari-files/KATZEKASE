@@ -2,148 +2,435 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Meowp 🐾 Community Cat Rescue Map</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>KatzeKase 🐾 Community Cat Rescue Map</title>
 
+  <!-- Leaflet map library -->
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
         integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+
+  <!-- Font Awesome icons (from Web B UI) -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+  <!-- Google Fonts (from Web A) -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@500;600;700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+
+  <!-- Main stylesheet — served via Flask static -->
   <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
 </head>
 <body>
 
-  <!-- ============ TOP BAR ============ -->
-  <header class="topbar">
-    <div class="brand">
-      <span class="brand-emoji">🐱</span>
-      <span class="brand-name">Meowp</span>
-    </div>
-    <div class="topbar-actions">
-      <button id="searchToggleBtn" class="btn btn-icon" type="button" aria-label="Search" aria-expanded="false">🔍</button>
-      <button id="legendToggleBtn" class="btn btn-ghost" type="button">Legend</button>
-      <button id="reportCatBtn" class="btn btn-primary" type="button">+ Report a Cat</button>
-    </div>
-  </header>
+  <!-- ============================================================
+       MAP (full-bleed, sits behind everything — from Web B)
+       ============================================================ -->
+  <div id="map"></div>
 
-  <!-- ============ LEGEND ============ -->
+  <!-- ============================================================
+       TOP FLOATING BAR (Web B layout, retains Web A search logic)
+       ============================================================ -->
+  <div class="top-bar" id="topBar">
+    <!-- Search toggle icon -->
+    <div class="search-input" id="searchToggle">
+      <i class="fa-solid fa-magnifying-glass"></i>
+      <input type="text" id="searchInput" placeholder="Search #tag, place name..." autocomplete="off">
+    </div>
+
+    <!-- Status filter (Web A logic, styled inline into top bar) -->
+    <select id="statusFilter" aria-label="Filter by status" class="status-filter-select">
+      <option value="">All</option>
+      <option value="Urgent">🔴 Urgent</option>
+      <option value="Stray">🟡 Stray</option>
+      <option value="Adopted">🟢 Adopted</option>
+    </select>
+
+    <!-- Realtime status dot — inside top bar, before avatar -->
+    <div class="realtime-dot offline" id="realtimeDot" title="Realtime connection status">
+      <div class="realtime-dot-led"></div>
+      <span id="realtimeDotLabel">•••</span>
+    </div>
+
+    <!-- Anonymous profile indicator -->
+    <button class="avatar-btn" id="profileBtn" aria-label="Anonymous — no account" title="You're anonymous, no account needed">
+      <i class="fa-solid fa-user-secret"></i>
+    </button>
+  </div>
+
+  <!-- ============================================================
+       SEARCH DROPDOWN — suggestions + results bar
+       Selalu ada di DOM, ditampilkan JS saat ada konten.
+       ============================================================ -->
+  <div id="searchBarWrap" class="search-popup hidden">
+    <div id="searchResultsRow" class="search-results-row">
+      <div id="searchResultsText" class="search-results-text hidden"></div>
+      <button id="clearSearchBtn" class="btn btn-small btn-ghost hidden" type="button">
+        <i class="fa-solid fa-xmark"></i> Clear Filter
+      </button>
+    </div>
+    <ul id="placeSuggestions" class="place-suggestions hidden"></ul>
+  </div>
+
+  <!-- ============================================================
+       FILTER CHIPS ROW (Web B style, status legend)
+       ============================================================ -->
+  <div class="filter-row" id="filterRow">
+    <button class="chip active" data-filter="all">
+      <span class="dot dot-all"></span> All
+    </button>
+    <button class="chip" data-filter="Urgent">
+      <span class="dot" style="background:#ff6f6f;"></span> Urgent
+    </button>
+    <button class="chip" data-filter="Stray">
+      <span class="dot" style="background:#ffd76e;"></span> Stray
+    </button>
+    <button class="chip" data-filter="Adopted">
+      <span class="dot" style="background:#6fe0a8;"></span> Adopted
+    </button>
+  </div>
+
+  <!-- ============================================================
+       LEGEND PANEL (Web A, toggled by legend chip)
+       ============================================================ -->
   <div id="legendPanel" class="legend-panel hidden">
     <h4>Status Legend</h4>
     <div class="legend-row"><span class="dot dot-urgent"></span> Urgent</div>
     <div class="legend-row"><span class="dot dot-stray"></span> Stray</div>
     <div class="legend-row"><span class="dot dot-adopted"></span> Adopted</div>
-    <p class="legend-hint">The shaded circle around each cat shows its estimated roaming radius.</p>
+    <p class="legend-hint">The circle around each cat shows its estimated roaming radius.</p>
   </div>
 
-  <!-- ============ SEARCH POPUP (opens from the search icon, like Google) ============ -->
-  <div id="searchBarWrap" class="search-popup hidden">
-    <div id="searchBar" class="search-bar">
-      <input type="text" id="searchInput" placeholder="🔍 Search #hashtag or a place..." autocomplete="off">
-      <select id="statusFilter" aria-label="Filter by status">
-        <option value="">All statuses</option>
-        <option value="Urgent">🔴 Urgent</option>
-        <option value="Stray">🟡 Stray</option>
-        <option value="Adopted">🟢 Adopted</option>
-      </select>
-      <button id="searchBtn" class="btn btn-small btn-primary" type="button">Search</button>
-      <button id="clearSearchBtn" class="btn btn-small btn-ghost hidden" type="button">Clear</button>
+  <!-- ============================================================
+       BOTTOM CONTROLS — Locate FAB + Report CTA (Web B)
+       ============================================================ -->
+  <div class="bottom-controls">
+    <button class="fab fab-secondary" id="fabLocate" aria-label="My location">
+      <i class="fa-solid fa-location-crosshairs"></i>
+      <span>My Location</span>
+    </button>
+
+    <button class="fab fab-primary" id="reportCatBtn" aria-label="Report a stray cat">
+      <i class="fa-solid fa-circle-plus"></i> REPORT A CAT
+    </button>
+  </div>
+
+  <!-- ============================================================
+       NEARBY CATS PANEL — hanya aktif setelah GPS diizinkan
+       ============================================================ -->
+  <div class="nearby-panel nearby-locked" id="nearbyPanel">
+    <div class="nearby-header" id="nearbyHeader">
+      <span id="nearbyTitle">Cats within 10 km of you</span>
+      <button class="nearby-collapse-btn" id="nearbyCollapseBtn" aria-label="Collapse panel" title="Collapse">
+        <i class="fa-solid fa-chevron-down" id="nearbyChevron"></i>
+      </button>
     </div>
-    <ul id="placeSuggestions" class="place-suggestions hidden"></ul>
-    <div id="searchResultsText" class="search-results-text hidden"></div>
+    <!-- State: location not yet granted -->
+    <div class="nearby-gate" id="nearbyGate">
+      <div class="nearby-gate-icon"><i class="fa-solid fa-location-crosshairs"></i></div>
+      <p class="nearby-gate-text">Enable location to see cats that need help near you.</p>
+      <button class="nearby-gate-btn" id="nearbyGateBtn">
+        <i class="fa-solid fa-location-dot"></i> Allow Location
+      </button>
+    </div>
+    <!-- State: GPS active, cat list -->
+    <div class="nearby-list hidden" id="nearbyList"><!-- injected by JS --></div>
   </div>
 
-  <!-- ============ MAP ============ -->
-  <div id="map"></div>
-
-  <!-- ============ TOAST ============ -->
+  <!-- ============================================================
+       TOAST NOTIFICATION (Web A id, Web B style)
+       ============================================================ -->
   <div id="toast" class="toast hidden"></div>
 
-  <!-- ============ CAT RATE CARD MODAL ============ -->
-  <div id="catModalOverlay" class="modal-overlay hidden">
-    <div class="modal card-modal">
-      <button class="modal-close" data-close-modal="catModalOverlay" aria-label="Close">&times;</button>
+  <!-- ============================================================
+       BOTTOM SHEET BACKDROP (Web B)
+       ============================================================ -->
+  <div class="sheet-backdrop" id="sheetBackdrop"></div>
 
-      <div class="card-modal-photo-wrap">
-        <img id="modalPhoto" src="" alt="Cat photo" class="card-modal-photo">
-        <span id="modalStatusBadge" class="status-badge">Stray</span>
+  <!-- ============================================================
+       CAT RATE CARD — BOTTOM SHEET (Web B layout + Web A content)
+       Opens when a marker is tapped. Content injected by main.js.
+       ============================================================ -->
+  <div class="bottom-sheet" id="catModalOverlay">
+    <div class="sheet-handle" id="sheetHandle"></div>
+    <div class="sheet-content" id="sheetContent">
+      <!-- Injected by openCatModal() in main.js. Structure example:
+           .sheet-photo-wrap > img#modalPhoto + span#modalStatusBadge
+           h3.sheet-title#modalTagsHeadline
+           .sheet-address
+           .sheet-desc#modalDescription
+           .info-chip-row  (radius + last seen)
+           .tags-section   (community tags + addTagForm)
+           .sheet-actions  (updateLocation, editCat, deleteCat — owner only)
+      -->
+    </div>
+  </div>
+
+  <!-- ============================================================
+       REPORT / EDIT CAT FORM MODAL (Web B full-screen style + Web A fields)
+       ============================================================ -->
+  <div class="report-modal" id="reportModalOverlay">
+    <div class="report-modal-inner">
+
+      <header class="report-header">
+        <button class="icon-btn" data-close-modal="reportModalOverlay" aria-label="Tutup">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+        <h2 id="reportFormTitle">Report a Cat 🐾</h2>
+        <div class="header-spacer"></div>
+      </header>
+
+      <div class="report-scroll">
+
+        <!-- Camera-style photo capture — multiple photos -->
+        <div class="camera-viewfinder" id="cameraViewfinder">
+          <!-- Gallery thumbnails of selected photos -->
+          <div class="photo-thumbs-row" id="photoThumbsRow" hidden></div>
+          <!-- Placeholder shown when no photo selected -->
+          <div class="viewfinder-placeholder" id="viewfinderPlaceholder">
+            <i class="fa-solid fa-camera"></i>
+            <span>Tap to add photos (up to 8)</span>
+          </div>
+          <div class="viewfinder-frame"></div>
+          <input type="file" id="photoInput" name="photos" accept="image/png,image/jpeg,image/gif,image/webp" multiple hidden>
+        </div>
+        <button class="shutter-btn" id="shutterBtn" aria-label="Add photos"></button>
+
+        <div class="form-body">
+          <!-- Hidden fields (Web A backend logic) -->
+          <input type="hidden" id="editCatId" value="">
+
+          <!-- Location display -->
+          <label class="field-label">Location</label>
+          <div id="pickedLocationDisplay" class="picked-location">No location selected yet.</div>
+          <button type="button" id="changeLocationBtn" class="btn btn-small btn-ghost" style="margin-top:6px;">
+            <i class="fa-solid fa-map-location-dot"></i> Change Location on Map
+          </button>
+
+          <!-- Status select -->
+          <label class="field-label" for="statusSelect">Cat Status</label>
+          <select id="statusSelect" name="status" class="status-select" required>
+            <option value="Urgent">🔴 Urgent — Needs Immediate Help</option>
+            <option value="Stray" selected>🟡 Stray — Wandering Cat</option>
+            <option value="Adopted">🟢 Adopted — Has a Home</option>
+          </select>
+
+          <!-- Description textarea -->
+          <label class="field-label" for="descriptionInput">Short Description</label>
+          <textarea id="descriptionInput" name="description" class="desc-input" maxlength="600" rows="3"
+                    placeholder="e.g. Friendly orange tabby, often near the market stall..."></textarea>
+
+          <!-- Hashtags (added before submit, posted to /tags after creation) -->
+          <label class="field-label">Hashtags <span class="field-hint">(optional, press Enter or comma to add)</span></label>
+          <div class="tag-input-wrap" id="tagInputWrap">
+            <div class="tag-chips-row" id="formTagChips"></div>
+            <input type="text" id="formTagInput" class="tag-text-input"
+                   maxlength="42" placeholder="#OrangeCat, #Friendly...">
+          </div>
+
+          <!-- Roaming radius -->
+          <label class="field-label" for="radiusInput">
+            Roaming Radius: <span id="radiusValueLabel">0.5</span> km
+          </label>
+          <input type="range" id="radiusInput" name="roaming_radius" class="radius-range"
+                 min="0.1" max="5" step="0.1" value="0.5">
+
+          <!-- Submit / Cancel -->
+          <div class="form-actions">
+            <button type="button" class="btn btn-ghost" data-close-modal="reportModalOverlay">Cancel</button>
+            <button type="button" id="submitReportBtn" class="submit-btn">
+              <i class="fa-solid fa-paper-plane"></i> Submit Report
+            </button>
+          </div>
+
+        </div><!-- /.form-body -->
+      </div><!-- /.report-scroll -->
+    </div><!-- /.report-modal-inner -->
+  </div><!-- /#reportModalOverlay -->
+
+  <!-- ============================================================
+       LOCATION PICKER OVERLAY
+       Pin tetap di tengah layar, user geser peta.
+       Koordinat diambil dari map.getCenter() saat konfirmasi.
+       ============================================================ -->
+  <div id="locationPickBanner" class="move-location-overlay hidden">
+
+    <!-- Pin kucing yang selalu ada di tengah layar -->
+    <div class="pick-pin-wrap" id="pickPinWrap">
+      <div class="pick-pin-shadow"></div>
+      <div class="pick-pin-body">
+        <i class="fa-solid fa-cat"></i>
       </div>
+      <div class="pick-pin-stem"></div>
+    </div>
 
-      <div class="card-modal-body">
-        <h2 id="modalTagsHeadline" class="cat-headline">Unnamed cat</h2>
-        <p id="modalDescription" class="cat-description"></p>
+    <!-- Instruksi di atas -->
+    <div class="move-location-topbar">
+      <i class="fa-solid fa-arrows-up-down-left-right"></i>
+      <span id="locationPickBannerText">Drag the map to place the cat's location</span>
+    </div>
 
-        <div class="info-chip-row">
-          <span class="info-chip">📍 <span id="modalRadius">0.5</span> km roaming radius</span>
-          <span class="info-chip">🕓 Last seen <span id="modalUpdatedAt">-</span></span>
-        </div>
+    <!-- Koordinat live di tengah bawah pin -->
+    <div class="pick-coords" id="pickCoords">–</div>
 
-        <div class="tags-section">
-          <h4>Community tags</h4>
-          <div id="modalTagsList" class="tags-list"></div>
-          <form id="addTagForm" class="inline-form">
-            <input type="text" id="newTagInput" maxlength="40" placeholder="#SiOrenMerjosari, #Manja..." required>
-            <button type="submit" class="btn btn-small btn-primary">Add</button>
-          </form>
-        </div>
+    <!-- Aksi: batal + konfirmasi -->
+    <div class="move-location-actions">
+      <button class="move-cancel-btn"  id="cancelLocationPick" type="button">Cancel</button>
+      <button class="move-confirm-btn" id="confirmLocationPick" type="button">
+        <i class="fa-solid fa-check"></i> Use This Location
+      </button>
+    </div>
+  </div>
 
-        <div class="modal-actions">
-          <button id="updateLocationBtn" class="btn btn-secondary" type="button">📍 Update Location</button>
-          <div id="ownerActions" class="owner-actions hidden">
-            <button id="editCatBtn" class="btn btn-ghost" type="button">✏️ Edit Report</button>
-            <button id="deleteCatBtn" class="btn btn-danger" type="button">🗑️ Remove Report</button>
+  <!-- ============================================================
+       ADOPT MODAL — proof photo upload + post-adopt choice
+       ============================================================ -->
+  <div class="adopt-modal" id="adoptModal">
+    <div class="adopt-modal-inner">
+
+      <!-- Step 1: Upload proof photo -->
+      <div id="adoptStep1">
+        <header class="report-header">
+          <button class="icon-btn" id="closeAdoptModal" aria-label="Close">
+            <i class="fa-solid fa-xmark"></i>
+          </button>
+          <h2>Adopt this Cat 🏠</h2>
+          <div class="header-spacer"></div>
+        </header>
+        <div class="adopt-scroll">
+          <div class="adopt-hero">
+            <i class="fa-solid fa-heart adopt-hero-icon"></i>
+            <p class="adopt-hero-text">Great! Please upload a proof photo showing you've taken in the cat (e.g. cat at home, with you, etc.).</p>
+          </div>
+          <div class="adopt-proof-viewfinder" id="adoptViewfinder">
+            <img id="adoptProofPreview" class="photo-preview" alt="Proof photo" hidden>
+            <div class="viewfinder-placeholder" id="adoptPlaceholder">
+              <i class="fa-solid fa-camera"></i>
+              <span>Tap to add proof photo</span>
+            </div>
+            <div class="viewfinder-frame"></div>
+            <input type="file" id="adoptPhotoInput" accept="image/png,image/jpeg,image/gif,image/webp" hidden>
+          </div>
+
+          <!-- Adoption statement -->
+          <label class="adopt-statement-label" for="adoptStatement">
+            <i class="fa-solid fa-quote-left"></i> Adoption statement <span class="adopt-statement-hint">(optional)</span>
+          </label>
+          <textarea id="adoptStatement" class="adopt-statement-input" maxlength="300" rows="3"
+                    placeholder="e.g. I've given this kitty a warm home and named her Luna 🐱"></textarea>
+
+          <div class="adopt-actions">
+            <button class="btn btn-ghost" id="adoptCancelBtn">Cancel</button>
+            <button class="submit-btn" id="adoptSubmitBtn" disabled>
+              <i class="fa-solid fa-heart"></i> Confirm Adoption
+            </button>
           </div>
         </div>
       </div>
-    </div>
-  </div>
 
-  <!-- ============ REPORT NEW CAT FORM ============ -->
-  <div id="reportModalOverlay" class="modal-overlay hidden">
-    <div class="modal form-modal">
-      <button class="modal-close" data-close-modal="reportModalOverlay" aria-label="Close">&times;</button>
-      <h2 id="reportFormTitle" class="form-title">Report a Cat 🐾</h2>
-      <p class="form-subtitle">Fill in the details below for the location you picked on the map.</p>
-
-      <form id="reportCatForm" enctype="multipart/form-data">
-        <input type="hidden" id="editCatId" value="">
-
-        <label class="field-label">Location</label>
-        <div id="pickedLocationDisplay" class="picked-location">No location selected yet.</div>
-        <button type="button" id="changeLocationBtn" class="btn btn-small btn-ghost" style="margin-top:6px;">📍 Change location on map</button>
-
-        <label class="field-label" for="statusSelect">Status</label>
-        <select id="statusSelect" name="status" required>
-          <option value="Urgent">🔴 Urgent</option>
-          <option value="Stray" selected>🟡 Stray</option>
-          <option value="Adopted">🟢 Adopted</option>
-        </select>
-
-        <label class="field-label" for="descriptionInput">Description</label>
-        <textarea id="descriptionInput" name="description" maxlength="600" rows="3"
-                  placeholder="Friendly orange tabby, hangs around the market..."></textarea>
-
-        <label class="field-label" for="radiusInput">Roaming radius: <span id="radiusValueLabel">0.5</span> km</label>
-        <input type="range" id="radiusInput" name="roaming_radius" min="0.1" max="5" step="0.1" value="0.5">
-
-        <label class="field-label" for="photoInput">Photo</label>
-        <input type="file" id="photoInput" name="photo" accept="image/png,image/jpeg,image/gif,image/webp">
-
-        <div class="form-actions">
-          <button type="button" class="btn btn-ghost" data-close-modal="reportModalOverlay">Cancel</button>
-          <button type="submit" id="submitReportBtn" class="btn btn-primary">Submit Report</button>
+      <!-- Step 2: Post-adopt choice (delete or keep) -->
+      <div id="adoptStep2" hidden>
+        <header class="report-header" style="border:none;">
+          <div style="width:40px"></div>
+          <h2 style="color:#34a853;">Adoption Confirmed! 🎉</h2>
+          <div class="header-spacer"></div>
+        </header>
+        <div class="adopt-scroll adopt-success">
+          <div class="adopt-success-icon"><i class="fa-solid fa-circle-check"></i></div>
+          <p class="adopt-success-msg">Thank you for giving this cat a home!</p>
+          <p class="adopt-choice-label">Would you like to remove this post from the map?</p>
+          <div class="adopt-choice-row">
+            <button class="adopt-choice-btn adopt-choice-keep" id="adoptKeepBtn">
+              <i class="fa-solid fa-map-location-dot"></i>
+              Keep on map
+              <span class="adopt-choice-sub">Others can see it's adopted</span>
+            </button>
+            <button class="adopt-choice-btn adopt-choice-delete" id="adoptDeleteBtn">
+              <i class="fa-solid fa-clock"></i>
+              Remove in 24h
+              <span class="adopt-choice-sub">Post will auto-delete tomorrow</span>
+            </button>
+          </div>
         </div>
-      </form>
+      </div>
+
     </div>
   </div>
 
-  <!-- ============ UPDATE LOCATION PICKER OVERLAY ============ -->
-  <div id="locationPickBanner" class="location-pick-banner hidden">
-    <span id="locationPickBannerText">📍 Click the map to set the location</span>
-    <button id="cancelLocationPick" class="btn btn-small btn-ghost" type="button">Cancel</button>
+  <!-- ============================================================
+       PHOTO LIGHTBOX — full-screen gallery viewer with zoom
+       ============================================================ -->
+  <div class="lightbox" id="lightbox" hidden>
+
+    <!-- Top bar: close + counter + add photo -->
+    <div class="lightbox-topbar">
+      <button class="lightbox-icon-btn" id="lightboxClose" aria-label="Close">
+        <i class="fa-solid fa-xmark"></i>
+      </button>
+      <span class="lightbox-counter" id="lightboxCounter">1 / 1</span>
+      <label class="lightbox-add-label" title="Add a photo" id="lightboxAddLabel">
+        <i class="fa-solid fa-camera-plus"></i>
+        <span>Add Photo</span>
+        <input type="file" id="lightboxPhotoInput" accept="image/png,image/jpeg,image/gif,image/webp" multiple hidden>
+      </label>
+    </div>
+
+    <!-- Main image area (pinch/wheel/double-tap to zoom) -->
+    <div class="lightbox-img-wrap" id="lightboxImgWrap">
+      <img class="lightbox-img" id="lightboxImg" src="" alt="Cat photo" draggable="false">
+    </div>
+
+    <!-- Prev / Next nav arrows -->
+    <button class="lightbox-nav lightbox-prev" id="lightboxPrev" aria-label="Previous">
+      <i class="fa-solid fa-chevron-left"></i>
+    </button>
+    <button class="lightbox-nav lightbox-next" id="lightboxNext" aria-label="Next">
+      <i class="fa-solid fa-chevron-right"></i>
+    </button>
+
+    <!-- Zoom controls (desktop) -->
+    <div class="lightbox-zoom-controls">
+      <button class="lightbox-icon-btn" id="lightboxZoomOut" aria-label="Zoom out"><i class="fa-solid fa-minus"></i></button>
+      <button class="lightbox-icon-btn" id="lightboxZoomReset" aria-label="Reset zoom"><i class="fa-solid fa-expand"></i></button>
+      <button class="lightbox-icon-btn" id="lightboxZoomIn" aria-label="Zoom in"><i class="fa-solid fa-plus"></i></button>
+    </div>
+
+    <!-- Thumbnail strip at bottom -->
+    <div class="lightbox-thumbs" id="lightboxThumbs"></div>
+
+    <!-- Add photo hint (only shown when catId is known) -->
+    <div class="lightbox-add-hint" id="lightboxAddHint">
+      <i class="fa-solid fa-camera-plus"></i> Tap <strong>+</strong> to add your own photo of this cat
+    </div>
+
   </div>
 
+  <!-- ============================================================
+       NEARBY ALERT PANEL (muncul otomatis jika ada kucing ≤10km)
+       ============================================================ -->
+  <div id="nearbyAlertPanel" class="nearby-alert-panel hidden">
+    <div class="nearby-alert-inner">
+      <button class="nearby-alert-close" id="nearbyAlertClose" aria-label="Tutup">
+        <i class="fa-solid fa-xmark"></i>
+      </button>
+      <div class="nearby-alert-icon"><i class="fa-solid fa-triangle-exclamation"></i></div>
+      <div class="nearby-alert-body">
+        <div class="nearby-alert-title" id="nearbyAlertTitle">A cat nearby needs help!</div>
+        <div class="nearby-alert-sub"   id="nearbyAlertSub">within 10 km of your location</div>
+      </div>
+      <button class="nearby-alert-cta" id="nearbyAlertCta">View</button>
+    </div>
+  </div>
+
+  <!-- ============================================================
+       SCRIPTS
+       Leaflet → Leaflet.markercluster → main.js
+       ============================================================ -->
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
           integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+  <!-- Leaflet.markercluster — mencegah tumpuk icon saat zoom out -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css">
+  <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
   <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+
 </body>
 </html>
